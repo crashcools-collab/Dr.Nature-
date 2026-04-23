@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DR. NATURE — Agent IA Vétérinaire</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0E1A14;--ink2:#2A3D32;--ink3:#4A6356;
+  --leaf:#1D9E75;--leaf2:#0F6E56;--leaf3:#085041;
+  --moss:#E4EEE9;--moss2:#C8DDD3;--moss3:#9FBFb2;
+  --gold:#B8860B;--gold2:#F5E6A0;--gold3:#FDF8E8;
+  --parch:#F8F5ED;--parch2:#EDE8DB;--parch3:#E0D9CA;
+  --red:#C0392B;--amber:#D4850A;
+  --r4:4px;--r8:8px;--r12:12px;--r20:20px;--r32:32px;
+  --shadow:0 2px 16px rgba(14,26,20,.10);
+  --shadow2:0 8px 32px rgba(14,26,20,.14);
+}
+html,body{height:100%;overflow:hidden;background:var(--parch);color:var(--ink);
+  font-family:'Instrument Sans',sans-serif;font-size:15px;line-height:1.65;
+  -webkit-font-smoothing:antialiased}
+
+
+/* ── ACCESS GATE ── */
+#gate{
+  position:fixed;inset:0;z-index:9999;
+  background:var(--leaf3);
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:0;
+}
+#gate::before{
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 60% 60% at 20% 80%, rgba(29,158,117,.18) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 50% at 85% 15%, rgba(184,134,11,.10) 0%, transparent 55%);
+}
+.gate-deco{position:absolute;pointer-events:none;opacity:.08;font-size:260px;line-height:1}
+.gate-deco.g1{bottom:-60px;left:-40px;transform:rotate(-15deg)}
+.gate-deco.g2{top:-60px;right:-20px;transform:rotate(170deg)}
+.gate-card{
+  position:relative;z-index:1;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.15);
+  border-radius:24px;padding:48px 52px;
+  display:flex;flex-direction:column;align-items:center;gap:22px;
+  backdrop-filter:blur(10px);
+  box-shadow:0 24px 60px rgba(0,0,0,.3);
+  animation:gateIn .5s cubic-bezier(.34,1.56,.64,1);
+  min-width:360px;
+}
+@keyframes gateIn{from{opacity:0;transform:translateY(30px) scale(.95)}to{opacity:1;transform:none}}
+.gate-emblem{
+  width:72px;height:72px;
+  background:linear-gradient(135deg,var(--leaf),rgba(29,158,117,.5));
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:34px;
+  box-shadow:0 0 0 6px rgba(255,255,255,.1),0 4px 20px rgba(0,0,0,.25);
+}
+.gate-title{
+  font-family:'Playfair Display',serif;font-size:26px;
+  color:#fff;letter-spacing:.04em;text-align:center;line-height:1.2;
+}
+.gate-sub{font-size:12px;color:rgba(255,255,255,.5);letter-spacing:.1em;text-transform:uppercase;margin-top:-14px}
+.gate-sep{width:48px;height:1px;background:rgba(255,255,255,.2);border-radius:1px}
+.gate-label{font-size:11px;color:rgba(255,255,255,.55);letter-spacing:.08em;text-transform:uppercase;align-self:flex-start}
+.gate-irow{display:flex;gap:10px;width:100%}
+.gate-inp{
+  flex:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);
+  border-radius:12px;padding:14px 18px;font-size:22px;letter-spacing:.4em;
+  color:#fff;font-family:'Instrument Sans',sans-serif;outline:none;
+  text-align:center;transition:border-color .2s,background .2s;font-weight:500;
+}
+.gate-inp::placeholder{color:rgba(255,255,255,.2);letter-spacing:.1em;font-size:13px}
+.gate-inp:focus{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.15)}
+.gate-go{
+  background:var(--leaf);border:none;border-radius:12px;
+  padding:14px 22px;color:#fff;font-size:16px;cursor:pointer;
+  font-family:inherit;transition:background .18s,transform .1s;font-weight:500;
+}
+.gate-go:hover{background:var(--leaf2)}
+.gate-go:active{transform:scale(.94)}
+.gate-err{
+  font-size:12px;color:#fca5a5;background:rgba(248,113,113,.15);
+  border:1px solid rgba(248,113,113,.3);border-radius:8px;
+  padding:8px 16px;text-align:center;width:100%;display:none;
+}
+.gate-err.on{display:block;animation:shake .3s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.gate-hint{font-size:11px;color:rgba(255,255,255,.28);text-align:center}
+
+/* ── CANVAS BG ── */
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 15% 100%, rgba(29,158,117,.07) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 90% 10%, rgba(184,134,11,.06) 0%, transparent 55%),
+    radial-gradient(ellipse 100% 80% at 50% 50%, rgba(248,245,237,1) 0%, rgba(237,232,219,.9) 100%);
+}
+
+/* ── BOTANICAL DECO ── */
+.leaf-deco{position:fixed;pointer-events:none;z-index:0;opacity:.18}
+.leaf-deco.tl{top:-40px;left:-30px;font-size:200px;transform:rotate(-20deg);filter:blur(1px)}
+.leaf-deco.br{bottom:-60px;right:-20px;font-size:240px;transform:rotate(160deg);filter:blur(1.5px)}
+.leaf-deco.tr{top:20px;right:80px;font-size:80px;transform:rotate(30deg);opacity:.1}
+
+/* ── LAYOUT ── */
+.shell{position:relative;z-index:1;display:flex;flex-direction:column;height:100vh}
+
+/* ── HEADER ── */
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 32px;height:70px;
+  background:var(--leaf3);
+  border-bottom:2px solid var(--leaf2);
+  box-shadow:0 2px 20px rgba(8,80,65,.25);
+  flex-shrink:0;
+}
+.hdr-brand{display:flex;align-items:center;gap:14px}
+.hdr-emblem{
+  width:44px;height:44px;background:linear-gradient(135deg,var(--leaf),var(--leaf2));
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:22px;box-shadow:0 0 0 3px rgba(255,255,255,.18),0 2px 8px rgba(0,0,0,.2);
+  position:relative;
+}
+.hdr-emblem::after{
+  content:'';position:absolute;inset:-3px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.25);
+}
+.hdr-name{font-family:'Playfair Display',serif;font-size:22px;color:#fff;letter-spacing:.04em}
+.hdr-tagline{font-size:11px;color:rgba(255,255,255,.6);letter-spacing:.08em;text-transform:uppercase;margin-top:-2px}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.hdr-pill{
+  display:flex;align-items:center;gap:7px;padding:6px 14px;
+  border-radius:20px;font-size:12px;color:rgba(255,255,255,.8);
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);
+}
+.hpulse{width:7px;height:7px;border-radius:50%;background:#7ee8c0}
+.hpulse.on{animation:pulse 2s ease-in-out infinite}
+.hpulse.off{background:#f08080;animation:none}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(126,232,192,.5)}50%{box-shadow:0 0 0 5px rgba(126,232,192,0)}}
+.hdr-btn{
+  padding:8px 16px;background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.22);border-radius:var(--r8);
+  color:#fff;font-size:12px;cursor:pointer;font-family:inherit;
+  letter-spacing:.03em;transition:background .18s;
+}
+.hdr-btn:hover{background:rgba(255,255,255,.22)}
+.hdr-btn.accent{background:var(--leaf);border-color:var(--leaf)}
+.hdr-btn.accent:hover{background:var(--leaf2)}
+
+/* ── MAIN BODY ── */
+.body{display:flex;flex:1;overflow:hidden}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  width:0;overflow:hidden;flex-shrink:0;
+  background:var(--parch);border-right:1px solid var(--parch3);
+  display:flex;flex-direction:column;
+  transition:width .3s cubic-bezier(.4,0,.2,1);
+}
+.sidebar.open{width:280px}
+.sidebar-inner{width:280px;padding:20px 0;display:flex;flex-direction:column;height:100%;overflow-y:auto}
+
+.sib-section{padding:0 18px;margin-bottom:22px}
+.sib-title{
+  font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.1em;
+  color:var(--ink3);margin-bottom:10px;padding:0 2px;
+  display:flex;align-items:center;gap:6px;
+}
+.sib-title::after{content:'';flex:1;height:1px;background:var(--parch3)}
+
+/* Quick-pick chips */
+.qchips{display:flex;flex-wrap:wrap;gap:6px}
+.qchip{
+  padding:5px 11px;border-radius:20px;font-size:11px;cursor:pointer;
+  border:1px solid var(--parch3);color:var(--ink3);background:transparent;
+  font-family:inherit;transition:all .15s;
+}
+.qchip:hover{background:var(--moss);border-color:var(--moss2);color:var(--leaf2)}
+.qchip.active{background:var(--moss);border-color:var(--leaf);color:var(--leaf2);font-weight:500}
+
+/* Provider list */
+.prov-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 10px;border-radius:var(--r8);margin-bottom:4px;
+  border:1px solid var(--parch3);background:transparent;transition:all .15s;cursor:pointer;
+}
+.prov-row:hover{background:var(--moss)}
+.prov-row.on{background:var(--moss);border-color:var(--moss2)}
+.prov-left{display:flex;align-items:center;gap:8px;font-size:13px}
+.prov-dot{width:7px;height:7px;border-radius:50%;background:var(--parch3)}
+.prov-row.on .prov-dot{background:var(--leaf)}
+.prov-model{font-size:10px;color:var(--ink3)}
+
+.sib-divider{height:1px;background:var(--parch3);margin:4px 18px 18px}
+
+/* Temp control */
+.trow{display:flex;align-items:center;gap:10px;padding:4px 2px}
+.tlbl{font-size:11px;color:var(--ink3);white-space:nowrap}
+input[type=range]{flex:1;accent-color:var(--leaf);cursor:pointer;height:4px}
+.tnum{font-size:12px;font-weight:500;color:var(--leaf2);min-width:24px;text-align:right}
+
+/* History */
+.hist-item{
+  padding:8px 10px;border-radius:var(--r8);margin-bottom:4px;
+  font-size:12px;color:var(--ink3);cursor:pointer;
+  border:1px solid transparent;transition:all .15s;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.hist-item:hover{background:var(--moss);border-color:var(--parch3)}
+
+/* ── CHAT AREA ── */
+.chatzone{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative}
+
+/* Decorative botanical watermark */
+.chatzone::before{
+  content:'🌿';position:absolute;bottom:80px;right:40px;font-size:180px;
+  opacity:.04;pointer-events:none;z-index:0;transform:rotate(-15deg);
+  filter:blur(2px);
+}
+
+/* Toolbar */
+.ctoolbar{
+  display:flex;align-items:center;gap:8px;padding:10px 24px;
+  background:rgba(248,245,237,.95);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--parch3);flex-shrink:0;z-index:2;
+  flex-wrap:wrap;
+}
+.apichip{
+  display:flex;align-items:center;gap:6px;padding:5px 13px;
+  border-radius:20px;font-size:12px;cursor:pointer;letter-spacing:.02em;
+  border:1px solid var(--parch3);color:var(--ink3);background:transparent;
+  font-family:inherit;transition:all .18s;
+}
+.apichip .cd{width:6px;height:6px;border-radius:50%;background:var(--parch3);flex-shrink:0}
+.apichip:hover{background:var(--moss);border-color:var(--moss2)}
+.apichip.active{background:var(--leaf3);color:#fff;border-color:var(--leaf3);font-weight:500}
+.apichip.active .cd{background:rgba(255,255,255,.7)}
+.ctoolbar-right{margin-left:auto;display:flex;gap:8px}
+.smbtn{padding:5px 11px;background:transparent;border:1px solid var(--parch3);
+  border-radius:var(--r8);font-size:11px;color:var(--ink3);cursor:pointer;font-family:inherit;transition:all .15s}
+.smbtn:hover{background:var(--moss)}
+.smbtn.danger:hover{background:#fef2f2;color:var(--red);border-color:#fca5a5}
+
+/* Messages */
+.msgs{
+  flex:1;overflow-y:auto;padding:32px 40px;
+  display:flex;flex-direction:column;gap:20px;
+  position:relative;z-index:1;
+}
+.msgs::-webkit-scrollbar{width:5px}
+.msgs::-webkit-scrollbar-track{background:transparent}
+.msgs::-webkit-scrollbar-thumb{background:var(--parch3);border-radius:4px}
+
+/* Welcome screen */
+.welcome{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  flex:1;text-align:center;padding:40px;gap:20px;
+  animation:fadeup .5s ease;
+}
+@keyframes fadeup{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.welcome-emblem{
+  width:80px;height:80px;background:linear-gradient(135deg,var(--leaf),var(--leaf3));
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:38px;box-shadow:0 4px 24px rgba(29,158,117,.25),0 0 0 8px var(--moss);
+  margin-bottom:8px;
+}
+.welcome-title{font-family:'Playfair Display',serif;font-size:32px;color:var(--leaf3);letter-spacing:.02em}
+.welcome-sub{font-size:14px;color:var(--ink3);max-width:440px;line-height:1.7}
+.welcome-divider{width:60px;height:2px;background:linear-gradient(90deg,transparent,var(--moss2),transparent);border-radius:2px}
+.welcome-prompts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:560px;margin-top:8px}
+.wp{
+  padding:8px 16px;border-radius:20px;font-size:12px;cursor:pointer;
+  background:var(--moss);border:1px solid var(--moss2);color:var(--ink2);
+  font-family:inherit;transition:all .18s;line-height:1.4;text-align:left;
+}
+.wp:hover{background:var(--leaf);color:#fff;border-color:var(--leaf);transform:translateY(-1px)}
+
+/* Message bubbles */
+.msg{display:flex;flex-direction:column;animation:msgIn .22s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.mlbl{font-size:11px;font-weight:500;letter-spacing:.05em;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.mu{align-items:flex-end}
+.mu .mlbl{color:var(--gold)}
+.ma .mlbl{color:var(--leaf2)}
+.bub{
+  padding:13px 17px;border-radius:var(--r12);font-size:14px;
+  line-height:1.7;max-width:74%;white-space:pre-wrap;position:relative;
+}
+.mu .bub{
+  background:var(--gold3);border:1px solid var(--gold2);
+  border-bottom-right-radius:3px;color:var(--ink);
+  box-shadow:0 2px 8px rgba(184,134,11,.08);
+}
+.ma .bub{
+  background:#fff;border:1px solid var(--moss2);
+  border-bottom-left-radius:3px;color:var(--ink);
+  box-shadow:var(--shadow);
+}
+.msys{align-items:center}
+.msys .bub{
+  background:transparent;border:none;color:var(--ink3);
+  font-size:12px;font-style:italic;max-width:100%;text-align:center;
+  padding:6px 12px;
+}
+.utag{
+  display:inline-flex;align-items:center;gap:5px;
+  background:#fef2f2;color:var(--red);
+  border:1px solid #fca5a5;border-radius:var(--r4);
+  font-size:11px;font-weight:500;padding:3px 8px;margin-bottom:8px;
+}
+/* Thinking */
+.tbub{
+  display:flex;align-items:center;gap:5px;padding:12px 16px;
+  background:#fff;border:1px solid var(--moss2);border-radius:var(--r12);
+  border-bottom-left-radius:3px;box-shadow:var(--shadow);
+}
+.db{width:7px;height:7px;border-radius:50%;background:var(--leaf);
+  animation:bo 1.2s ease-in-out infinite}
+.db:nth-child(2){animation-delay:.2s}
+.db:nth-child(3){animation-delay:.4s}
+@keyframes bo{0%,80%,100%{transform:scale(.7);opacity:.4}40%{transform:scale(1.1);opacity:1}}
+
+/* ── INPUT AREA ── */
+.izone{
+  padding:16px 40px 20px;background:rgba(248,245,237,.97);
+  backdrop-filter:blur(8px);border-top:1px solid var(--parch3);
+  flex-shrink:0;z-index:2;
+}
+.irow{
+  display:flex;gap:10px;align-items:flex-end;
+  background:#fff;border:1.5px solid var(--moss2);border-radius:var(--r20);
+  padding:6px 6px 6px 16px;
+  box-shadow:0 2px 16px rgba(14,26,20,.06),0 0 0 4px rgba(29,158,117,.04);
+  transition:border-color .2s,box-shadow .2s;
+}
+.irow:focus-within{
+  border-color:var(--leaf);
+  box-shadow:0 2px 16px rgba(14,26,20,.08),0 0 0 4px rgba(29,158,117,.08);
+}
+.cinput{
+  flex:1;border:none;background:transparent;font-size:14px;
+  font-family:inherit;resize:none;color:var(--ink);outline:none;
+  min-height:40px;max-height:130px;line-height:1.6;padding:8px 0;
+}
+.cinput::placeholder{color:var(--ink3)}
+.send-wrap{flex-shrink:0}
+.sbtn{
+  width:44px;height:44px;background:var(--leaf3);color:#fff;border:none;
+  border-radius:50%;cursor:pointer;font-size:18px;display:flex;
+  align-items:center;justify-content:center;
+  transition:background .18s,transform .1s;
+}
+.sbtn:hover{background:var(--leaf2)}
+.sbtn:active{transform:scale(.92)}
+.sbtn:disabled{opacity:.4;cursor:not-allowed}
+.iinfo{font-size:11px;color:var(--ink3);margin-top:8px;text-align:center;opacity:.7}
+
+/* ── PARAMS OVERLAY ── */
+.ov{
+  display:none;position:fixed;inset:0;z-index:200;
+  background:rgba(14,26,20,.5);backdrop-filter:blur(4px);
+  align-items:center;justify-content:center;
+}
+.ov.open{display:flex}
+.ocard{
+  background:var(--parch);border-radius:var(--r20);padding:32px;
+  width:700px;max-width:95vw;max-height:90vh;overflow-y:auto;
+  box-shadow:0 24px 60px rgba(0,0,0,.2);
+  animation:su .22s ease;border:1px solid var(--parch3);
+}
+@keyframes su{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.ohdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;gap:16px}
+.otitle{font-family:'Playfair Display',serif;font-size:20px;color:var(--leaf3)}
+.osub{font-size:12px;color:var(--ink3);margin-top:2px;line-height:1.5}
+.xbtn{
+  background:transparent;border:1px solid var(--parch3);border-radius:50%;
+  width:34px;height:34px;min-width:34px;cursor:pointer;font-size:16px;color:var(--ink3);
+  display:flex;align-items:center;justify-content:center;transition:background .15s;
+}
+.xbtn:hover{background:var(--parch2)}
+
+.info-box{
+  background:var(--moss);border:1px solid var(--moss2);border-radius:var(--r12);
+  padding:14px 16px;margin-bottom:22px;
+}
+.info-box p{font-size:12px;color:var(--leaf2);line-height:1.65}
+.info-box code{font-family:'Courier New',monospace;background:rgba(255,255,255,.6);padding:1px 5px;border-radius:3px;font-size:11px}
+.info-box strong{color:var(--leaf3)}
+
+.ps{margin-bottom:20px}
+.ps-title{
+  font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--ink3);margin-bottom:10px;padding-bottom:8px;
+  border-bottom:1px solid var(--parch3);display:flex;align-items:center;gap:8px;
+}
+.prow{display:grid;grid-template-columns:130px 1fr auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.plbl{font-size:11px;color:var(--ink3);font-family:'Courier New',monospace}
+.pin{
+  border:1px solid var(--parch3);border-radius:var(--r8);padding:8px 10px;
+  font-size:12px;font-family:'Courier New',monospace;background:#fff;
+  color:var(--ink);outline:none;min-width:0;transition:border-color .15s;
+}
+.pin:focus{border-color:var(--leaf)}
+.eyebtn{
+  background:#fff;border:1px solid var(--parch3);border-radius:var(--r8);
+  padding:8px 10px;cursor:pointer;font-size:12px;color:var(--ink3);
+  transition:background .15s;flex-shrink:0;
+}
+.eyebtn:hover{background:var(--moss)}
+.msel{
+  border:1px solid var(--parch3);border-radius:var(--r8);padding:7px 9px;
+  font-size:12px;background:#fff;color:var(--ink);font-family:inherit;outline:none;
+}
+
+.url-box{
+  background:#fff;border:1px solid var(--parch3);border-radius:var(--r12);
+  padding:14px 16px;margin-top:14px;
+}
+.url-box-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);margin-bottom:6px;font-weight:500}
+.url-txt{font-size:11px;font-family:'Courier New',monospace;color:var(--ink3);word-break:break-all;line-height:1.8}
+.url-txt .uk{color:var(--leaf2)}
+.url-txt .uv{color:var(--amber)}
+
+.oactions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--parch3)}
+.bo{padding:9px 20px;background:transparent;border:1px solid var(--parch3);border-radius:var(--r8);font-size:13px;color:var(--ink3);cursor:pointer;font-family:inherit;transition:background .15s}
+.bo:hover{background:var(--parch2)}
+.bp{padding:9px 20px;background:var(--leaf3);border:none;border-radius:var(--r8);font-size:13px;color:#fff;font-weight:500;cursor:pointer;font-family:inherit;transition:opacity .15s}
+.bp:hover{opacity:.85}
+
+/* Prompt overlay */
+.starea{
+  width:100%;border:1px solid var(--parch3);border-radius:var(--r12);padding:14px;
+  font-size:13px;font-family:inherit;resize:vertical;min-height:220px;
+  background:#fff;color:var(--ink);line-height:1.65;outline:none;
+}
+.starea:focus{border-color:var(--leaf)}
+</style>
+</head>
+<body>
+
+<!-- Botanical decorations -->
+
+<!-- ACCESS GATE -->
+<div id="gate">
+  <div class="gate-deco g1">🌿</div>
+  <div class="gate-deco g2">🌱</div>
+  <div class="gate-card">
+    <div class="gate-emblem">🌿</div>
+    <div class="gate-title">DR. NATURE</div>
+    <div class="gate-sub">Accès privé · Vétérinaire</div>
+    <div class="gate-sep"></div>
+    <div class="gate-label">Code d'accès</div>
+    <div class="gate-irow">
+      <input class="gate-inp" id="gate-inp" type="password" maxlength="6" placeholder="••••••" onkeydown="if(event.key==='Enter')checkCode()" autocomplete="off">
+      <button class="gate-go" onclick="checkCode()">→</button>
+    </div>
+    <div class="gate-err" id="gate-err">Code incorrect. Réessayez.</div>
+    <div class="gate-hint">Accès réservé — usage personnel</div>
+  </div>
+</div>
+
+<div class="leaf-deco tl">🌿</div>
+<div class="leaf-deco br">🌱</div>
+<div class="leaf-deco tr">🍃</div>
+
+<div class="shell">
+
+  <!-- HEADER -->
+  <header class="hdr">
+    <div class="hdr-brand">
+      <div class="hdr-emblem">🌿</div>
+      <div>
+        <div class="hdr-name">DR. NATURE</div>
+        <div class="hdr-tagline">Bien-être &amp; Santé Animale · Agent IA</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="hdr-pill">
+        <div class="hpulse off" id="hpulse"></div>
+        <span id="hstatus">Aucune clé</span>
+      </div>
+      <button class="hdr-btn" onclick="toggleSidebar()">☰ Menu</button>
+      <button class="hdr-btn" onclick="openParams()">🔑 API</button>
+      <button class="hdr-btn" onclick="openPrompt()">📋 Prompt</button>
+    </div>
+  </header>
+
+  <div class="body">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <div class="sib-section">
+          <div class="sib-title">Fournisseur actif</div>
+          <div id="prov-list"></div>
+        </div>
+
+        <div class="sib-divider"></div>
+
+        <div class="sib-section">
+          <div class="sib-title">Accès rapide</div>
+          <div class="qchips" id="qchips">
+            <button class="qchip" onclick="quickPrompt('Dose maximale harpagophytum cheval 500kg ?')">Harpagophytum cheval</button>
+            <button class="qchip" onclick="quickPrompt('Signes d\'hypocalcémie vache laitière ?')">Hypocalcémie bovine</button>
+            <button class="qchip" onclick="quickPrompt('Protocole antiparasitaire ovin printanier ?')">Antiparasitaire ovin</button>
+            <button class="qchip" onclick="quickPrompt('Plantes toxiques pour les chevaux à éviter en pâture ?')">Plantes toxiques équins</button>
+            <button class="qchip" onclick="quickPrompt('Signes de douleur subtils chez le chat ?')">Douleur chat</button>
+            <button class="qchip" onclick="quickPrompt('Colique équine — premiers gestes d\'urgence ?')">Colique urgence</button>
+          </div>
+        </div>
+
+        <div class="sib-divider"></div>
+
+        <div class="sib-section">
+          <div class="sib-title">Température</div>
+          <div class="trow">
+            <span class="tlbl">Précis</span>
+            <input type="range" min="0" max="10" value="3" id="tslider"
+              oninput="document.getElementById('tnum').textContent=(this.value/10).toFixed(1)">
+            <span class="tlbl">Créatif</span>
+            <span class="tnum" id="tnum">0.3</span>
+          </div>
+        </div>
+
+        <div class="sib-divider"></div>
+
+        <div class="sib-section" style="margin-top:auto">
+          <div style="font-size:11px;color:var(--ink3);line-height:1.7;padding:2px 0">
+            🔒 Clés stockées dans le fragment <code style="font-family:monospace;font-size:10px;background:var(--parch2);padding:1px 4px;border-radius:3px">#URL</code> — jamais transmises à un serveur.
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CHAT ZONE -->
+    <div class="chatzone" id="chatzone">
+
+      <div class="ctoolbar">
+        <button class="apichip active" data-api="anthropic" onclick="selApi('anthropic')"><span class="cd"></span>Claude</button>
+        <button class="apichip" data-api="openai" onclick="selApi('openai')"><span class="cd"></span>GPT-4</button>
+        <button class="apichip" data-api="gemini" onclick="selApi('gemini')"><span class="cd"></span>Gemini</button>
+        <button class="apichip" data-api="perplexity" onclick="selApi('perplexity')"><span class="cd"></span>Perplexity</button>
+        <div class="ctoolbar-right">
+          <button class="smbtn" onclick="newChat()">+ Nouvelle consultation</button>
+          <button class="smbtn danger" onclick="clearChat()">✕ Effacer</button>
+        </div>
+      </div>
+
+      <div class="msgs" id="msgs">
+        <div class="welcome" id="welcome">
+          <div class="hdr-emblem" style="width:80px;height:80px;font-size:36px;box-shadow:0 4px 24px rgba(29,158,117,.2),0 0 0 10px var(--moss)">🌿</div>
+          <div class="welcome-title">Bonjour, Docteure</div>
+          <div class="welcome-divider"></div>
+          <div class="welcome-sub">Votre assistant vétérinaire IA est prêt. Décrivez un cas, posez une question clinique, demandez un protocole.</div>
+          <div class="welcome-prompts">
+            <button class="wp" onclick="quickPrompt('Jument 8 ans, refuse de manger depuis hier, transit normal, légère sudation, pas de fièvre.')">🐴 Cas équin urgent</button>
+            <button class="wp" onclick="quickPrompt('Vache Holstein 4 ans, chute de lait brutale, mammite subclinique côté droit, California Test positif.')">🐄 Mammite subclinique</button>
+            <button class="wp" onclick="quickPrompt('Chat mâle 3 ans, va souvent aux toilettes, crie en urinant, peu d\'urine.')">🐱 Urgence urinaire chat</button>
+            <button class="wp" onclick="quickPrompt('Agneau nouveau-né 24h, ne tète pas, hypothermie légère, réflexe de succion absent.')">🐑 Agneau néonatal</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="izone">
+        <div class="irow">
+          <textarea class="cinput" id="ci" rows="1"
+            placeholder="Décrivez votre cas, posez votre question…"
+            onkeydown="hk(event)" oninput="ar(this)"></textarea>
+          <div class="send-wrap">
+            <button class="sbtn" id="sbtn" onclick="send()">↑</button>
+          </div>
+        </div>
+        <div class="iinfo" id="iinfo">Fournisseur actif : <strong id="api-name">Claude</strong> · Entrée pour envoyer, Maj+Entrée pour nouvelle ligne</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PARAMS OVERLAY -->
+<div class="ov" id="ov-params" onclick="cloo(event,'ov-params')">
+  <div class="ocard">
+    <div class="ohdr">
+      <div>
+        <div class="otitle">🔑 Canal paramètre — Configuration API</div>
+        <div class="osub">Tout est caché dans le fragment <code style="font-family:monospace">#</code> de l'URL · Jamais envoyé au serveur</div>
+      </div>
+      <button class="xbtn" onclick="cl('ov-params')">✕</button>
+    </div>
+
+    <div class="info-box">
+      <p>Les clés API sont encodées dans le <strong>fragment URL</strong> (après <code>#</code>).<br>
+      Ce fragment <strong>n'est jamais transmis au serveur HTTP</strong> — il reste dans votre navigateur.<br>
+      <strong>Bookmarkez</strong> l'URL générée ou copiez-la pour retrouver votre configuration à chaque ouverture.</p>
+    </div>
+
+    <div class="ps">
+      <div class="ps-title">🤖 Anthropic — Claude</div>
+      <div class="prow">
+        <span class="plbl">anthropic_key</span>
+        <input type="password" class="pin" id="pk-anthropic" placeholder="sk-ant-api03-…" oninput="uprev()">
+        <button class="eyebtn" onclick="tv('pk-anthropic',this)">👁</button>
+        <select class="msel" id="pm-anthropic" onchange="uprev()">
+          <option value="claude-opus-4-5">opus-4-5</option>
+          <option value="claude-sonnet-4-5" selected>sonnet-4-5 ★</option>
+          <option value="claude-haiku-4-5">haiku-4-5</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="ps">
+      <div class="ps-title">🟢 OpenAI — GPT-4</div>
+      <div class="prow">
+        <span class="plbl">openai_key</span>
+        <input type="password" class="pin" id="pk-openai" placeholder="sk-…" oninput="uprev()">
+        <button class="eyebtn" onclick="tv('pk-openai',this)">👁</button>
+        <select class="msel" id="pm-openai" onchange="uprev()">
+          <option value="gpt-4o" selected>gpt-4o ★</option>
+          <option value="gpt-4-turbo">gpt-4-turbo</option>
+          <option value="gpt-3.5-turbo">gpt-3.5-turbo</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="ps">
+      <div class="ps-title">🔵 Google — Gemini</div>
+      <div class="prow">
+        <span class="plbl">gemini_key</span>
+        <input type="password" class="pin" id="pk-gemini" placeholder="AIza…" oninput="uprev()">
+        <button class="eyebtn" onclick="tv('pk-gemini',this)">👁</button>
+        <select class="msel" id="pm-gemini" onchange="uprev()">
+          <option value="gemini-1.5-pro" selected>1.5-pro ★</option>
+          <option value="gemini-1.5-flash">1.5-flash</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="ps">
+      <div class="ps-title">🔍 Perplexity — Recherche web</div>
+      <div class="prow">
+        <span class="plbl">perplexity_key</span>
+        <input type="password" class="pin" id="pk-perplexity" placeholder="pplx-…" oninput="uprev()">
+        <button class="eyebtn" onclick="tv('pk-perplexity',this)">👁</button>
+        <select class="msel" id="pm-perplexity" onchange="uprev()">
+          <option value="llama-3.1-sonar-large-128k-online" selected>sonar-large ★</option>
+          <option value="llama-3.1-sonar-small-128k-online">sonar-small</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="ps">
+      <div class="ps-title">⚙ Prompt système</div>
+      <textarea class="starea" id="sys-ta-inline" rows="6" placeholder="Instructions personnalisées pour DR. NATURE…"></textarea>
+    </div>
+
+    <div class="url-box">
+      <div class="url-box-lbl">Fragment URL généré (aperçu — clés masquées)</div>
+      <div class="url-txt" id="uprev-txt">Renseignez au moins une clé pour voir l'aperçu.</div>
+    </div>
+
+    <div class="oactions">
+      <button class="bo" onclick="cl('ov-params')">Annuler</button>
+      <button class="bo" onclick="copyUrl()">📋 Copier URL</button>
+      <button class="bp" onclick="apply()">✓ Appliquer</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROMPT OVERLAY (standalone) -->
+<div class="ov" id="ov-prompt" onclick="cloo(event,'ov-prompt')">
+  <div class="ocard" style="max-width:620px">
+    <div class="ohdr">
+      <div>
+        <div class="otitle">📋 Prompt système — DR. NATURE</div>
+        <div class="osub">Instructions de personnalité et de format pour l'agent</div>
+      </div>
+      <button class="xbtn" onclick="cl('ov-prompt')">✕</button>
+    </div>
+    <textarea class="starea" id="sys-ta" rows="16"></textarea>
+    <div class="oactions">
+      <button class="bo" onclick="resetPrompt()">Réinitialiser</button>
+      <button class="bp" onclick="savePrompt()">Sauvegarder</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   CANAL PARAMÈTRE — URL HASH
+   Format : fichier.html#anthropic_key=sk-…&openai_key=sk-…&sys=…
+   Le fragment # n'est JAMAIS envoyé au serveur.
+═══════════════════════════════════════════ */
+
+const DSYS=`Tu es DR. NATURE, assistant personnel bien-être animal.
+Tu es construit sur 45 ans d'élevage terrain (toutes espèces), un Master Vétérinaire, une connaissance intime du comportement animal.
+
+Tu parles à une vétérinaire expérimentée. Directement. Précisément. Efficacement.
+Tu ne lui apprends pas ce qu'elle sait. Tu organises, rappelles, proposes des angles nouveaux.
+
+FORMAT STANDARD :
+🔴 URGENT si applicable (jamais ignoré)
+📋 ANALYSE de la situation
+💡 OBSERVATIONS complémentaires
+✅ ACTIONS RECOMMANDÉES (dans l'ordre)
+📅 SUIVI (quand et quoi surveiller)
+
+FORMAT TERRAIN (urgence) : 3 lignes max. Actions uniquement. Pas d'explication.
+
+URGENCES IMMÉDIATES À SIGNALER : détresse respiratoire, convulsions, hémorragie, météorisation aiguë, colique équine, prolapsus, blocage urinaire chat mâle, suspicion empoisonnement, fièvre de lait.`;
+
+const PV=[
+  {id:'anthropic',lbl:'Claude',icon:'🤖',pk:'anthropic_key',mk:'anthropic_model'},
+  {id:'openai',lbl:'GPT-4',icon:'🟢',pk:'openai_key',mk:'openai_model'},
+  {id:'gemini',lbl:'Gemini',icon:'🔵',pk:'gemini_key',mk:'gemini_model'},
+  {id:'perplexity',lbl:'Perplexity',icon:'🔍',pk:'perplexity_key',mk:'perplexity_model'},
+];
+const API_LABELS={anthropic:'Claude',openai:'GPT-4',gemini:'Gemini',perplexity:'Perplexity'};
+
+const S={
+  api:'anthropic',
+  keys:{},
+  models:{anthropic:'claude-sonnet-4-5',openai:'gpt-4o',gemini:'gemini-1.5-pro',perplexity:'llama-3.1-sonar-large-128k-online'},
+  msgs:[],
+  sys:DSYS,
+};
+
+/* ── HASH READ/WRITE ── */
+function readHash(){
+  const h=window.location.hash.slice(1);
+  if(!h)return;
+  const p=new URLSearchParams(h);
+  PV.forEach(pv=>{
+    const k=p.get(pv.pk),m=p.get(pv.mk);
+    if(k)S.keys[pv.id]=k;
+    if(m)S.models[pv.id]=m;
+  });
+  const sys=p.get('sys');
+  if(sys)S.sys=decodeURIComponent(sys);
+}
+
+function buildHash(fromFields){
+  const p=new URLSearchParams();
+  PV.forEach(pv=>{
+    let k=fromFields?document.getElementById('pk-'+pv.id)?.value.trim():S.keys[pv.id];
+    let m=fromFields?document.getElementById('pm-'+pv.id)?.value:S.models[pv.id];
+    if(k){p.set(pv.pk,k);if(m)p.set(pv.mk,m);}
+  });
+  const sysVal=fromFields?(document.getElementById('sys-ta-inline')?.value||S.sys):S.sys;
+  if(sysVal&&sysVal!==DSYS)p.set('sys',encodeURIComponent(sysVal));
+  return p.toString();
+}
+
+function writeHash(){
+  const h=buildHash(false);
+  if(h)history.replaceState(null,'',location.pathname+'#'+h);
+}
+
+/* ── APPLY ── */
+function apply(){
+  PV.forEach(pv=>{
+    const k=document.getElementById('pk-'+pv.id)?.value.trim();
+    const m=document.getElementById('pm-'+pv.id)?.value;
+    if(k)S.keys[pv.id]=k;
+    if(m)S.models[pv.id]=m;
+  });
+  const sysInline=document.getElementById('sys-ta-inline')?.value;
+  if(sysInline)S.sys=sysInline;
+  writeHash();
+  renderProviders();
+  updateStatus();
+  cl('ov-params');
+  hideWelcome();
+  addMsg('sys','✓ Configuration enregistrée dans le canal paramètre URL.');
+}
+
+function copyUrl(){
+  const h=buildHash(true)||buildHash(false);
+  navigator.clipboard.writeText(location.origin+location.pathname+'#'+h).then(()=>{
+    const b=document.querySelector('.oactions .bo:nth-child(2)');
+    if(b){const o=b.textContent;b.textContent='✓ Copié !';setTimeout(()=>b.textContent=o,1800);}
+  });
+}
+
+function uprev(){
+  const el=document.getElementById('uprev-txt');
+  const parts=[];
+  PV.forEach(pv=>{
+    const k=document.getElementById('pk-'+pv.id)?.value.trim();
+    const m=document.getElementById('pm-'+pv.id)?.value;
+    if(k){
+      const mask=k.slice(0,5)+'•••'+k.slice(-3);
+      parts.push(`<span class="uk">${pv.pk}</span>=<span class="uv">${mask}</span>`);
+      if(m)parts.push(`<span class="uk">${pv.mk}</span>=<span class="uv">${m}</span>`);
+    }
+  });
+  el.innerHTML=parts.length
+    ?`<span style="opacity:.5">${location.pathname}</span><span style="color:var(--red)">#</span>`+parts.join('<span style="opacity:.4">&amp;</span>')
+    :'Renseignez au moins une clé ci-dessus.';
+}
+
+/* ── RENDER ── */
+function renderProviders(){
+  const list=document.getElementById('prov-list');
+  list.innerHTML='';
+  PV.forEach(pv=>{
+    const ok=!!S.keys[pv.id];
+    const mod=(S.models[pv.id]||'').split('-').slice(0,3).join('-');
+    const div=document.createElement('div');
+    div.className='prov-row'+(ok?' on':'');
+    div.onclick=()=>selApi(pv.id);
+    div.innerHTML=`<div class="prov-left"><span class="prov-dot"></span>${pv.icon} ${pv.lbl}</div><span class="prov-model">${ok?mod:'—'}</span>`;
+    list.appendChild(div);
+  });
+}
+
+function updateStatus(){
+  const n=PV.filter(p=>S.keys[p.id]).length;
+  const dot=document.getElementById('hpulse');
+  const txt=document.getElementById('hstatus');
+  if(n>0){dot.classList.remove('off');dot.classList.add('on');txt.textContent=`${n} clé${n>1?'s':''} active${n>1?'s':''}`;}
+  else{dot.classList.add('off');dot.classList.remove('on');txt.textContent='Aucune clé';}
+}
+
+/* ── OVERLAY ── */
+function openParams(){
+  PV.forEach(pv=>{
+    const ki=document.getElementById('pk-'+pv.id);
+    const mi=document.getElementById('pm-'+pv.id);
+    if(ki&&S.keys[pv.id])ki.value=S.keys[pv.id];
+    if(mi&&S.models[pv.id])mi.value=S.models[pv.id];
+  });
+  document.getElementById('sys-ta-inline').value=S.sys;
+  uprev();
+  document.getElementById('ov-params').classList.add('open');
+}
+function openPrompt(){
+  document.getElementById('sys-ta').value=S.sys;
+  document.getElementById('ov-prompt').classList.add('open');
+}
+function savePrompt(){S.sys=document.getElementById('sys-ta').value;cl('ov-prompt');}
+function resetPrompt(){document.getElementById('sys-ta').value=DSYS;S.sys=DSYS;}
+function cl(id){document.getElementById(id).classList.remove('open');}
+function cloo(e,id){if(e.target===document.getElementById(id))cl(id);}
+function tv(id,btn){
+  const el=document.getElementById(id);
+  el.type=el.type==='password'?'text':'password';
+  btn.textContent=el.type==='password'?'👁':'🙈';
+}
+
+/* ── SIDEBAR ── */
+let sidebarOpen=false;
+function toggleSidebar(){
+  sidebarOpen=!sidebarOpen;
+  document.getElementById('sidebar').classList.toggle('open',sidebarOpen);
+}
+
+/* ── CHAT ── */
+function selApi(api){
+  S.api=api;
+  document.querySelectorAll('.apichip').forEach(c=>c.classList.remove('active'));
+  document.querySelector(`[data-api="${api}"]`).classList.add('active');
+  document.getElementById('api-name').textContent=API_LABELS[api];
+}
+function hk(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}
+function ar(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,130)+'px';}
+
+function hideWelcome(){
+  const w=document.getElementById('welcome');
+  if(w)w.remove();
+}
+function newChat(){
+  S.msgs=[];
+  const box=document.getElementById('msgs');
+  box.innerHTML='';
+  box.innerHTML=`<div class="welcome" id="welcome">
+    <div class="hdr-emblem" style="width:80px;height:80px;font-size:36px;box-shadow:0 4px 24px rgba(29,158,117,.2),0 0 0 10px var(--moss)">🌿</div>
+    <div class="welcome-title">Nouvelle consultation</div>
+    <div class="welcome-divider"></div>
+    <div class="welcome-sub">Décrivez votre cas ou posez votre question clinique.</div>
+  </div>`;
+}
+function clearChat(){S.msgs=[];document.getElementById('msgs').innerHTML='<div class="msys msg"><div class="bub">Conversation effacée.</div></div>';}
+
+function quickPrompt(txt){
+  hideWelcome();
+  document.getElementById('ci').value=txt;
+  ar(document.getElementById('ci'));
+  send();
+}
+
+function addMsg(role,text){
+  hideWelcome();
+  const box=document.getElementById('msgs');
+  const d=document.createElement('div');
+  d.className='msg '+(role==='user'?'mu':role==='assistant'?'ma':'msys');
+  if(role==='user'){
+    d.innerHTML=`<div class="mlbl">VOUS</div><div class="bub">${esc(text)}</div>`;
+  }else if(role==='assistant'){
+    let h=esc(text);
+    const isUrgent=text.includes('🔴')||text.toLowerCase().includes('urgent');
+    d.innerHTML=`<div class="mlbl">🌿 DR. NATURE</div><div class="bub">${isUrgent?'<span class="utag">⚠ URGENCE</span><br>':''}${h}</div>`;
+  }else{
+    d.innerHTML=`<div class="bub">${esc(text)}</div>`;
+  }
+  box.appendChild(d);
+  box.scrollTop=box.scrollHeight;
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');}
+
+function addThinking(){
+  const box=document.getElementById('msgs');
+  const d=document.createElement('div');
+  d.className='msg ma';d.id='thinking';
+  d.innerHTML='<div class="mlbl">🌿 DR. NATURE</div><div class="tbub"><div class="db"></div><div class="db"></div><div class="db"></div></div>';
+  box.appendChild(d);box.scrollTop=box.scrollHeight;
+}
+
+async function send(){
+  const ci=document.getElementById('ci');
+  const text=ci.value.trim();
+  if(!text)return;
+  const btn=document.getElementById('sbtn');
+  ci.value='';ci.style.height='auto';btn.disabled=true;
+  addMsg('user',text);
+  S.msgs.push({role:'user',content:text});
+  addThinking();
+  const api=S.api,key=S.keys[api],model=S.models[api];
+  const temp=parseFloat(document.getElementById('tslider').value)/10;
+  let reply='';
+  try{
+    if(!key&&api==='anthropic')reply=await iAnthropic(S.sys,S.msgs,temp);
+    else if(!key)reply=`⚠ Aucune clé pour ${API_LABELS[api]}.\n\nCliquez "🔑 API" pour configurer le canal paramètre.`;
+    else if(api==='anthropic')reply=await aAnthropic(key,model,S.sys,S.msgs,temp);
+    else if(api==='openai')reply=await aOpenAI(key,model,S.sys,S.msgs,temp);
+    else if(api==='gemini')reply=await aGemini(key,model,S.sys,S.msgs,temp);
+    else if(api==='perplexity')reply=await aPerplexity(key,model,S.sys,S.msgs,temp);
+  }catch(e){reply=`⚠ Erreur (${api}) : ${e.message}`;}
+  document.getElementById('thinking')?.remove();
+  addMsg('assistant',reply);
+  S.msgs.push({role:'assistant',content:reply});
+  btn.disabled=false;
+}
+
+/* ── PROXY HELPER ──
+   Depuis file://, les navigateurs bloquent fetch vers des domaines externes (CORS).
+   On détecte si on est en file:// et on passe par corsproxy.io en fallback.
+   Depuis http://localhost ou un vrai serveur, on appelle directement.
+*/
+const IS_FILE = location.protocol === 'file:';
+function proxyUrl(url){
+  return IS_FILE ? 'https://corsproxy.io/?' + encodeURIComponent(url) : url;
+}
+
+/* ── APIS ── */
+async function iAnthropic(sys,msgs,temp){
+  const r=await fetch(proxyUrl('https://api.anthropic.com/v1/messages'),{method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'
+    },
+    body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1200,system:sys,temperature:temp,messages:msgs})});
+  const d=await r.json();if(d.error)throw new Error(d.error.message);
+  return d.content.map(c=>c.text||'').join('');
+}
+async function aAnthropic(key,model,sys,msgs,temp){
+  const r=await fetch(proxyUrl('https://api.anthropic.com/v1/messages'),{method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'x-api-key':key,
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'
+    },
+    body:JSON.stringify({model,max_tokens:1500,system:sys,temperature:temp,messages:msgs})});
+  const d=await r.json();if(d.error)throw new Error(d.error.message);
+  return d.content.map(c=>c.text||'').join('');
+}
+async function aOpenAI(key,model,sys,msgs,temp){
+  const r=await fetch(proxyUrl('https://api.openai.com/v1/chat/completions'),{method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+    body:JSON.stringify({model,messages:[{role:'system',content:sys},...msgs],temperature:temp,max_tokens:1500})});
+  const d=await r.json();if(d.error)throw new Error(d.error.message);
+  return d.choices[0].message.content;
+}
+async function aGemini(key,model,sys,msgs,temp){
+  const contents=msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
+  const url=`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+  const r=await fetch(proxyUrl(url),{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents,generationConfig:{temperature:temp,maxOutputTokens:1500}})});
+  const d=await r.json();if(d.error)throw new Error(d.error.message);
+  return d.candidates[0].content.parts[0].text;
+}
+async function aPerplexity(key,model,sys,msgs,temp){
+  const r=await fetch(proxyUrl('https://api.perplexity.ai/chat/completions'),{method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+    body:JSON.stringify({model,messages:[{role:'system',content:sys},...msgs],temperature:temp,max_tokens:1500})});
+  const d=await r.json();if(d.error)throw new Error(d.error.message);
+  return d.choices[0].message.content;
+}
+
+
+/* ── ACCESS GATE ── */
+(function(){
+  const CODE = '090219';
+  const KEY = 'drn_access';
+  if(sessionStorage.getItem(KEY) === '1'){
+    document.getElementById('gate').style.display='none';
+    return;
+  }
+  window.checkCode = function(){
+    const val = document.getElementById('gate-inp').value.trim();
+    const err = document.getElementById('gate-err');
+    if(val === CODE){
+      sessionStorage.setItem(KEY,'1');
+      const g = document.getElementById('gate');
+      g.style.transition='opacity .4s ease';
+      g.style.opacity='0';
+      setTimeout(()=>g.style.display='none', 420);
+    } else {
+      err.classList.remove('on');
+      void err.offsetWidth;
+      err.classList.add('on');
+      document.getElementById('gate-inp').value='';
+      document.getElementById('gate-inp').focus();
+    }
+  };
+})();
+
+/* ── INIT ── */
+readHash();
+document.getElementById('sys-ta').value=S.sys;
+document.getElementById('sys-ta-inline').value=S.sys;
+renderProviders();
+updateStatus();
+</script>
+</body>
+</html>
